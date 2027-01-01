@@ -28,7 +28,10 @@ const SOURCES: FeedSource[] = [
   { name: "CISA Known Exploited Vulnerabilities", url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", category: "Cybersecurity", kind: "official", format: "kev" },
   { name: "Krebs on Security", url: "https://krebsonsecurity.com/feed/", category: "Cybersecurity", kind: "publisher" },
   { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "AI", kind: "publisher" },
-  { name: "Google AI Blog", url: "https://blog.research.google/feeds/posts/default?alt=rss", category: "AI", kind: "official" }
+  { name: "Google AI Blog", url: "https://blog.research.google/feeds/posts/default?alt=rss", category: "AI", kind: "official" },
+  { name: "Ars Technica AI", url: "https://arstechnica.com/ai/feed/", category: "AI", kind: "publisher" },
+  { name: "Ars Technica", url: "https://feeds.arstechnica.com/arstechnica/index", category: "Technology", kind: "publisher" },
+  { name: "The Verge", url: "https://www.theverge.com/rss/index.xml", category: "Technology", kind: "publisher" }
 ];
 
 function decodeXml(value: string): string {
