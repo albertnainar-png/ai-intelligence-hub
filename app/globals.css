@@ -144,3 +144,5 @@ h2 { font-size: clamp(40px, 5vw, 58px); margin-bottom: 0; }
 .policy-list p, .policy-foot { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 0; }
 .policy-foot { margin-top: 35px; max-width: 700px; }
 @media (max-width: 560px) { .policy-page { padding-top: 35px; }.back-link { margin-bottom: 45px; } }
+
+.source-label { color: #8b6a31; font: 9px 'DM Mono', monospace; text-transform: uppercase; }.source-label.official { color: #4e7b39; }
