@@ -34,6 +34,27 @@ export default function NewsDashboard() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [savedReady, setSavedReady] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("aih-saved-stories");
+      if (saved) setSavedIds(JSON.parse(saved) as string[]);
+    } catch { /* Storage may be unavailable; the dashboard remains usable. */ }
+    setSavedReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!savedReady) return;
+    try { window.localStorage.setItem("aih-saved-stories", JSON.stringify(savedIds)); }
+    catch { /* Saving is optional; news reading remains available. */ }
+  }, [savedIds, savedReady]);
+
+  const toggleSaved = (id: string) => setSavedIds((current) =>
+    current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,9 +77,10 @@ export default function NewsDashboard() {
     return all.filter((story) => {
       const matchesCategory = filter === "All" || story.category === filter;
       const haystack = (story.title + " " + story.description + " " + story.source).toLowerCase();
-      return matchesCategory && haystack.includes(query.toLowerCase());
+      const matchesSaved = !showSaved || savedIds.includes(story.id);
+      return matchesCategory && matchesSaved && haystack.includes(query.toLowerCase());
     });
-  }, [data, filter, query]);
+  }, [data, filter, query, showSaved, savedIds]);
 
   return (
     <section className="news-section" id="latest">
@@ -79,6 +101,7 @@ export default function NewsDashboard() {
             <button key={item} className={filter === item ? "filter active" : "filter"} onClick={() => setFilter(item)}>{item}</button>
           ))}
         </div>
+        <button className={showSaved ? "filter active" : "filter"} onClick={() => setShowSaved((value) => !value)}>Saved ({savedIds.length})</button>
         <input className="search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search headlines…" aria-label="Search headlines" />
       </div>
 
@@ -90,6 +113,7 @@ export default function NewsDashboard() {
         {stories.map((story) => (
           <article className="story-card" key={story.id}>
             <div className="story-meta"><span className="story-category">{story.category}</span><span className={story.sourceType === "official" ? "source-label official" : "source-label"}>{story.sourceType === "official" ? "Official source" : "Publisher report"}</span><span>{timeLabel(story.publishedAt)}</span></div>
+            <button className="save-story" onClick={() => toggleSaved(story.id)} aria-label={savedIds.includes(story.id) ? "Remove saved story" : "Save story"}>{savedIds.includes(story.id) ? "★ Saved" : "☆ Save"}</button>
             <h3><a href={story.link} target="_blank" rel="noopener noreferrer">{story.title}</a></h3>
             {story.description && <p>{story.description}</p>}
             <div className="story-footer"><span>{story.source}</span><a href={story.link} target="_blank" rel="noopener noreferrer">Original report ↗</a></div>
