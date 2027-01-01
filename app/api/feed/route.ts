@@ -1,0 +1,107 @@
+import { NextResponse } from "next/server";
+
+export const revalidate = 900;
+
+type FeedSource = {
+  name: string;
+  url: string;
+  category: "AI" | "Cybersecurity" | "Technology";
+};
+
+type Story = {
+  id: string;
+  title: string;
+  link: string;
+  description: string;
+  publishedAt: string | null;
+  source: string;
+  category: FeedSource["category"];
+};
+
+const SOURCES: FeedSource[] = [
+  { name: "The Hacker News", url: "https://feeds.feedburner.com/TheHackersNews", category: "Cybersecurity" },
+  { name: "BleepingComputer", url: "https://www.bleepingcomputer.com/feed/", category: "Cybersecurity" },
+  { name: "CISA Advisories", url: "https://www.cisa.gov/cybersecurity-advisories/all.xml", category: "Cybersecurity" },
+  { name: "Krebs on Security", url: "https://krebsonsecurity.com/feed/", category: "Cybersecurity" },
+  { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "AI" },
+  { name: "Google AI Blog", url: "https://blog.research.google/feeds/posts/default?alt=rss", category: "AI" }
+];
+
+function decodeXml(value: string): string {
+  return value
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function tagValue(block: string, tag: string): string {
+  const match = block.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "i"));
+  return match ? decodeXml(match[1]) : "";
+}
+
+function parseFeed(xml: string, source: FeedSource): Story[] {
+  const items = xml.match(/<(item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi) ?? [];
+  return items.slice(0, 20).map((item, index) => {
+    const title = tagValue(item, "title") || "Untitled report";
+    const description = tagValue(item, "description") || tagValue(item, "summary") || tagValue(item, "content:encoded") || "";
+    const rawLink = tagValue(item, "link");
+    const href = item.match(/<link[^>]+href=["']([^"']+)["']/i)?.[1];
+    const link = rawLink.startsWith("http") ? rawLink : href || "";
+    const date = tagValue(item, "pubDate") || tagValue(item, "published") || tagValue(item, "updated");
+    return {
+      id: source.name + "-" + index + "-" + link,
+      title,
+      link,
+      description: description.slice(0, 360),
+      publishedAt: date ? (Number.isNaN(Date.parse(date)) ? null : new Date(date).toISOString()) : null,
+      source: source.name,
+      category: source.category
+    };
+  }).filter((story) => story.title && story.link.startsWith("http"));
+}
+
+export async function GET() {
+  const results = await Promise.all(SOURCES.map(async (source) => {
+    try {
+      const response = await fetch(source.url, {
+        headers: { "User-Agent": "AI-Intelligence-Hub/0.1 (+public news reader)" },
+        signal: AbortSignal.timeout(8000),
+        next: { revalidate: 900 }
+      });
+      if (!response.ok) throw new Error("Feed returned HTTP " + response.status);
+      const xml = await response.text();
+      return { source: source.name, ok: true, stories: parseFeed(xml, source) };
+    } catch (error) {
+      return {
+        source: source.name,
+        ok: false,
+        error: error instanceof Error ? error.message : "Feed unavailable",
+        stories: [] as Story[]
+      };
+    }
+  }));
+
+  const stories = results.flatMap((result) => result.stories)
+    .sort((a, b) => (b.publishedAt ? Date.parse(b.publishedAt) : 0) - (a.publishedAt ? Date.parse(a.publishedAt) : 0))
+    .slice(0, 60);
+
+  return NextResponse.json({
+    generatedAt: new Date().toISOString(),
+    stories,
+    sources: results.map(({ source, ok, ...rest }) => ({
+      name: source,
+      status: ok ? "available" : "unavailable",
+      ...(ok ? {} : { note: rest.error })
+    })),
+    notice: "Publisher feeds are leads, not independent verification. Confirm incident claims against official advisories and affected organisations before treating them as established facts."
+  }, {
+    headers: { "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600" }
+  });
+}
