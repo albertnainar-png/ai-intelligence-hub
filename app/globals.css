@@ -146,3 +146,5 @@ h2 { font-size: clamp(40px, 5vw, 58px); margin-bottom: 0; }
 @media (max-width: 560px) { .policy-page { padding-top: 35px; }.back-link { margin-bottom: 45px; } }
 
 .source-label { color: #8b6a31; font: 9px 'DM Mono', monospace; text-transform: uppercase; }.source-label.official { color: #4e7b39; }
+
+.save-story { align-self: flex-start; order: 2; border: 0; background: transparent; color: #617c37; padding: 8px 0 0; font: 10px 'DM Mono', monospace; cursor: pointer; }.story-card h3 { order: 3; }.story-card > p { order: 4; }.story-card .story-footer { order: 5; }
