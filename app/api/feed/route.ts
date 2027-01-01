@@ -7,6 +7,7 @@ type FeedSource = {
   url: string;
   category: "AI" | "Cybersecurity" | "Technology";
   kind: "official" | "publisher";
+  format?: "rss" | "kev";
 };
 
 type Story = {
@@ -24,6 +25,7 @@ const SOURCES: FeedSource[] = [
   { name: "The Hacker News", url: "https://feeds.feedburner.com/TheHackersNews", category: "Cybersecurity", kind: "publisher" },
   { name: "BleepingComputer", url: "https://www.bleepingcomputer.com/feed/", category: "Cybersecurity", kind: "publisher" },
   { name: "CISA Advisories", url: "https://www.cisa.gov/cybersecurity-advisories/all.xml", category: "Cybersecurity", kind: "official" },
+  { name: "CISA Known Exploited Vulnerabilities", url: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json", category: "Cybersecurity", kind: "official", format: "kev" },
   { name: "Krebs on Security", url: "https://krebsonsecurity.com/feed/", category: "Cybersecurity", kind: "publisher" },
   { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "AI", kind: "publisher" },
   { name: "Google AI Blog", url: "https://blog.research.google/feeds/posts/default?alt=rss", category: "AI", kind: "official" }
@@ -70,6 +72,31 @@ function parseFeed(xml: string, source: FeedSource): Story[] {
   }).filter((story) => story.title && story.link.startsWith("http"));
 }
 
+
+function parseKev(payload: unknown, source: FeedSource): Story[] {
+  if (!payload || typeof payload !== "object" || !("vulnerabilities" in payload)) return [];
+  const vulnerabilities = (payload as { vulnerabilities?: Array<Record<string, unknown>> }).vulnerabilities ?? [];
+  return vulnerabilities.slice(0, 30).map((item, index) => {
+    const cve = String(item.cveID ?? "Unknown CVE");
+    const description = String(item.shortDescription ?? "");
+    const vendor = String(item.vendorProject ?? "");
+    const product = String(item.product ?? "");
+    const date = String(item.dateAdded ?? "");
+    const dueDate = String(item.dueDate ?? "");
+    const ransomware = String(item.knownRansomwareCampaignUse ?? "Unknown");
+    return {
+      id: "cisa-kev-" + cve,
+      title: cve + ": " + (description || "Known exploited vulnerability"),
+      link: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      description: [vendor && product ? vendor + " / " + product : vendor || product, description, dueDate ? "CISA remediation due: " + dueDate : "", "Known ransomware campaign use: " + ransomware].filter(Boolean).join(" · ").slice(0, 360),
+      publishedAt: date && !Number.isNaN(Date.parse(date)) ? new Date(date).toISOString() : null,
+      source: source.name,
+      category: source.category,
+      sourceType: source.kind
+    };
+  });
+}
+
 export async function GET() {
   const results = await Promise.all(SOURCES.map(async (source) => {
     try {
@@ -79,6 +106,10 @@ export async function GET() {
         next: { revalidate: 900 }
       });
       if (!response.ok) throw new Error("Feed returned HTTP " + response.status);
+      if (source.format === "kev") {
+        const payload: unknown = await response.json();
+        return { source: source.name, ok: true, stories: parseKev(payload, source) };
+      }
       const xml = await response.text();
       return { source: source.name, ok: true, stories: parseFeed(xml, source) };
     } catch (error) {
