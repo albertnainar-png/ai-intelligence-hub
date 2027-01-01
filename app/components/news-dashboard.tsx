@@ -10,6 +10,7 @@ type Story = {
   publishedAt: string | null;
   source: string;
   category: "AI" | "Cybersecurity" | "Technology";
+  sourceType: "official" | "publisher";
 };
 
 type FeedResponse = {
@@ -88,7 +89,7 @@ export default function NewsDashboard() {
       <div className="story-grid">
         {stories.map((story) => (
           <article className="story-card" key={story.id}>
-            <div className="story-meta"><span className="story-category">{story.category}</span><span>{timeLabel(story.publishedAt)}</span></div>
+            <div className="story-meta"><span className="story-category">{story.category}</span><span className={story.sourceType === "official" ? "source-label official" : "source-label"}>{story.sourceType === "official" ? "Official source" : "Publisher report"}</span><span>{timeLabel(story.publishedAt)}</span></div>
             <h3><a href={story.link} target="_blank" rel="noopener noreferrer">{story.title}</a></h3>
             {story.description && <p>{story.description}</p>}
             <div className="story-footer"><span>{story.source}</span><a href={story.link} target="_blank" rel="noopener noreferrer">Original report ↗</a></div>
