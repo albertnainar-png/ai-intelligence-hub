@@ -17,6 +17,7 @@ type Story = {
   publishedAt: string | null;
   source: string;
   category: FeedSource["category"];
+  sourceType: FeedSource["kind"];
 };
 
 const SOURCES: FeedSource[] = [
@@ -64,7 +65,6 @@ function parseFeed(xml: string, source: FeedSource): Story[] {
       publishedAt: date ? (Number.isNaN(Date.parse(date)) ? null : new Date(date).toISOString()) : null,
       source: source.name,
       category: source.category,
-      sourceType: source.kind,
       sourceType: source.kind
     };
   }).filter((story) => story.title && story.link.startsWith("http"));
