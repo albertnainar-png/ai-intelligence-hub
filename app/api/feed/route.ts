@@ -6,6 +6,7 @@ type FeedSource = {
   name: string;
   url: string;
   category: "AI" | "Cybersecurity" | "Technology";
+  kind: "official" | "publisher";
 };
 
 type Story = {
@@ -19,12 +20,12 @@ type Story = {
 };
 
 const SOURCES: FeedSource[] = [
-  { name: "The Hacker News", url: "https://feeds.feedburner.com/TheHackersNews", category: "Cybersecurity" },
-  { name: "BleepingComputer", url: "https://www.bleepingcomputer.com/feed/", category: "Cybersecurity" },
-  { name: "CISA Advisories", url: "https://www.cisa.gov/cybersecurity-advisories/all.xml", category: "Cybersecurity" },
-  { name: "Krebs on Security", url: "https://krebsonsecurity.com/feed/", category: "Cybersecurity" },
-  { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "AI" },
-  { name: "Google AI Blog", url: "https://blog.research.google/feeds/posts/default?alt=rss", category: "AI" }
+  { name: "The Hacker News", url: "https://feeds.feedburner.com/TheHackersNews", category: "Cybersecurity", kind: "publisher" },
+  { name: "BleepingComputer", url: "https://www.bleepingcomputer.com/feed/", category: "Cybersecurity", kind: "publisher" },
+  { name: "CISA Advisories", url: "https://www.cisa.gov/cybersecurity-advisories/all.xml", category: "Cybersecurity", kind: "official" },
+  { name: "Krebs on Security", url: "https://krebsonsecurity.com/feed/", category: "Cybersecurity", kind: "publisher" },
+  { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", category: "AI", kind: "publisher" },
+  { name: "Google AI Blog", url: "https://blog.research.google/feeds/posts/default?alt=rss", category: "AI", kind: "official" }
 ];
 
 function decodeXml(value: string): string {
@@ -62,7 +63,9 @@ function parseFeed(xml: string, source: FeedSource): Story[] {
       description: description.slice(0, 360),
       publishedAt: date ? (Number.isNaN(Date.parse(date)) ? null : new Date(date).toISOString()) : null,
       source: source.name,
-      category: source.category
+      category: source.category,
+      sourceType: source.kind,
+      sourceType: source.kind
     };
   }).filter((story) => story.title && story.link.startsWith("http"));
 }
